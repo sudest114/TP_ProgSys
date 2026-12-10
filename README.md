@@ -296,3 +296,107 @@ Bye bye...
 This version retains the simple command execution and input-reading
 behavior of Question 2. It does not add argument parsing, execution
 status reporting, or execution time measurements.
+
+## Question 4 — Exit Status and Termination Signals
+
+### Objective
+
+Display the termination result of the previous command in the prompt:
+
+- `enseash [exit:N] % ` for a normal termination.
+- `enseash [sign:N] % ` for a termination caused by a signal.
+
+The first prompt remains `enseash % ` because no command has run yet.
+
+### Implementation
+
+The implementation extends Question 3 in `q4_enseash.c`.
+
+A `command_result` structure stores the termination status and a flag
+indicating whether a previous result is available.
+
+After `fork`, the parent calls `waitpid` to wait for the specific child.
+Interrupted waits are retried. Once the child has terminated, its status
+is saved and used to construct the next prompt.
+
+The status returned by `waitpid` is decoded using the following macros:
+
+| Macro | Purpose |
+| --- | --- |
+| `WIFEXITED(status)` | Check whether the child terminated normally |
+| `WEXITSTATUS(status)` | Extract its exit code after normal termination |
+| `WIFSIGNALED(status)` | Check whether a signal terminated the child |
+| `WTERMSIG(status)` | Extract the terminating signal number |
+
+The raw wait status is not displayed directly. Each value is extracted
+only after checking the corresponding termination condition.
+
+The `display_prompt` function selects the appropriate prefix and value.
+The `write_unsigned` helper converts the numeric value into decimal
+digits. Output uses `write_all`, without `printf`.
+
+An empty input line preserves the previous command's status.
+
+If `execlp` fails, the child reports the error and terminates with
+`_exit(EXIT_FAILURE)`. In the tested Linux environment, this produces
+an exit code of `1`.
+
+The exit command and end-of-file handling from Question 3 are preserved.
+
+### Build and Run
+
+```bash
+gcc -Wall -Wextra -Werror -std=c11 q4_enseash.c -o enseash
+./enseash
+```
+
+### Validation
+
+Compilation succeeded with warnings treated as errors.
+
+The following tests were performed interactively:
+
+| Test | Observed result |
+| --- | --- |
+| Start the shell | `enseash % ` |
+| Enter `true` | `enseash [exit:0] % ` |
+| Enter `false` | `enseash [exit:1] % ` |
+| Enter `commande_inexistante` | Error message followed by `enseash [exit:1] % ` |
+| Terminate the child `cat` process with SIGKILL | `enseash [sign:9] % ` |
+
+Example session:
+
+```text
+enseash % true
+enseash [exit:0] % false
+enseash [exit:1] % commande_inexistante
+commande_inexistante: No such file or directory
+enseash [exit:1] % cat
+enseash [sign:9] %
+```
+
+For the signal test, `cat` was started inside the micro-shell. Its PID
+and parent PID were identified from a second Linux terminal using:
+
+```bash
+ps -u "$USER" -o pid,ppid,comm
+```
+
+After confirming that its parent was `enseash`, the child was terminated
+from that second terminal using:
+
+```bash
+kill -KILL PID
+```
+
+Here, `PID` must be replaced with the current PID of the child `cat`
+process. The micro-shell remained running and displayed `sign:9`,
+corresponding to SIGKILL.
+
+### Scope and Limitations
+
+This version retains the input-reading behavior of Question 2.
+Very long input lines and non-interactive input require further handling.
+
+Command arguments, execution time measurements, and terminal signal
+management are not implemented at this stage.
