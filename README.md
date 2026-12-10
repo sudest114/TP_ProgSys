@@ -181,3 +181,61 @@ enseash %
 The Question 1 version terminates immediately after displaying the prompt. The parent shell's prompt may therefore appear directly after `enseash % ` on the same line.
 
 This version does not read or execute commands. Command input and execution belong to Question 2. Handling the `exit` command and end-of-file input belongs to Question 3.
+
+## Question 2 — Simple Command Execution (REPL)
+
+### Objective
+
+Implement an interactive Read-Eval-Print Loop (REPL) that reads a simple command without arguments, executes it in a child process, waits for its completion, and displays the `enseash % ` prompt again.
+
+### Implementation
+
+Input is read from `STDIN_FILENO` using the `read` system call, retrying if interrupted by a signal (`EINTR`). The trailing newline character (`\n`) is stripped and replaced with a null terminator (`\0`) before execution. Empty lines (pressing `Enter` directly) are ignored so the prompt is simply redisplayed.
+
+Command execution relies on `fork`, `execlp`, and `wait`:
+* The parent process calls `fork()` to create a child process and waits for it to finish with `wait()`.
+* The child process replaces its image using `execlp()`. If `execlp()` fails (for instance, when an unknown command is entered), the child prints an error message with `perror()` and immediately exits with `EXIT_FAILURE` to avoid duplicating the shell loop.
+
+The code is divided into separate functions:
+
+| Function | Role |
+| --- | --- |
+| `write_all` | Write the entire buffer, handling partial writes and interruptions |
+| `display_welcome` | Display the welcome message |
+| `display_prompt` | Display the shell prompt |
+| `read_command` | Read a line from standard input, handle `EOF` and `EINTR`, and strip `\n` |
+| `execute_command` | Fork a child process, execute the command with `execlp`, and wait for completion |
+| `main` | Display the welcome message and run the main REPL loop with error checks |
+
+Buffer sizing and fixed texts are stored in named constants (`BUFFER_SIZE` set to `1024`, `WELCOME_MESSAGE`, and `PROMPT`).
+
+### Validation
+
+The Question 2 implementation was compiled without warnings using:
+
+```bash
+gcc -Wall -Wextra -Werror -std=c11 q2_enseash.c -o enseash
+```
+
+Valid commands (`ls`, `pwd`, `date`), empty inputs, and nonexistent commands (`abc`) were verified in the terminal:
+
+```text
+Welcome to ENSEA Shell.
+To exit, type 'exit'.
+enseash % ls
+enseash  q1_enseash.c  q2_enseash.c  README.md
+enseash % pwd
+/home/ensea/TP_ProgSys
+enseash % date
+jeudi 10 décembre 2026, 10:27:14 (UTC+0100)
+enseash % 
+enseash % abc
+abc: No such file or directory
+enseash % 
+```
+
+### Scope of This Version
+
+This version executes single-word commands without arguments and handles empty inputs and unknown commands cleanly.
+
+It does not yet handle the `exit` built-in command or goodbye message (Question 3), exit status and signal reporting in the prompt (Question 4), execution time measurement (Question 5), command arguments (Question 6), or file redirections (Question 7).
