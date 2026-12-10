@@ -397,6 +397,3 @@ corresponding to SIGKILL.
 
 This version retains the input-reading behavior of Question 2.
 Very long input lines and non-interactive input require further handling.
-
-Command arguments, execution time measurements, and terminal signal
-management are not implemented at this stage.
