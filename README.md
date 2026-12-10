@@ -14,6 +14,4 @@
 * **Compilation et exécution :** Utilisation du terminal intégré de VS Code connecté en SSH à la VM (`ssh -p 2222 ensea@127.0.0.1`) pour compiler et tester le micro-shell `enseash`.
 
 ### 3. Gestion de version et collaboration (Git & GitHub)
-* **Dépôt GitHub :** Dépôt public [`TP_ProgSys`](https://github.com/sudest114/TP_ProgSys) initialisé avec un fichier `README.md` et un `.gitignore` adapté au langage C, partagé en collaboration avec le binôme.
 * **Authentification SSH :** Génération d'une paire de clés Ed25519 dans la VM (`ssh-keygen -t ed25519`), ajout à l'agent SSH (`ssh-agent`) et enregistrement de la clé publique sur GitHub pour cloner et synchroniser le dépôt via SSH (`git@github.com:sudest114/TP_ProgSys.git`).
-* **Workflow Git :** Configuration locale de l'identité Git (`user.name` et `user.email`) et enregistrement de l'avancement par commits réguliers à la validation de chaque question.
