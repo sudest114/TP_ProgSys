@@ -237,5 +237,3 @@ enseash %
 ### Scope of This Version
 
 This version executes single-word commands without arguments and handles empty inputs and unknown commands cleanly.
-
-It does not yet handle the `exit` built-in command or goodbye message (Question 3), exit status and signal reporting in the prompt (Question 4), execution time measurement (Question 5), command arguments (Question 6), or file redirections (Question 7).
