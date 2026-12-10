@@ -180,8 +180,6 @@ enseash %
 
 The Question 1 version terminates immediately after displaying the prompt. The parent shell's prompt may therefore appear directly after `enseash % ` on the same line.
 
-This version does not read or execute commands. Command input and execution belong to Question 2. Handling the `exit` command and end-of-file input belongs to Question 3.
-
 ## Question 2 — Simple Command Execution (REPL)
 
 ### Objective
