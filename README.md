@@ -235,3 +235,64 @@ enseash %
 ### Scope of This Version
 
 This version executes single-word commands without arguments and handles empty inputs and unknown commands cleanly.
+
+## Question 3 — Exiting the Shell
+
+### Objective
+
+Allow the user to exit the shell by entering `exit` or by pressing
+Ctrl+D on an empty input line. Display `Bye bye...` before terminating.
+
+### Implementation
+
+The implementation extends Question 2 in `q3_enseash.c`.
+
+Two named constants define the exit command and the goodbye message:
+`EXIT_COMMAND` and `GOODBYE_MESSAGE`.
+
+The `is_exit_command` function uses `strncmp` to compare the input with
+`exit`. The comparison includes the terminating null byte, preventing
+commands such as `exit123` from being mistaken for `exit`.
+
+The exit command is handled directly by the parent shell before calling
+`execute_command`. No child process is created for this built-in command.
+
+When `read` returns zero, `read_command` reports end-of-file, causing
+the main loop to stop. In an interactive terminal, pressing Ctrl+D
+on an empty line produces this behavior.
+
+Both normal exit paths leave the loop and call `display_goodbye`.
+This function uses `write_all`, and its return value is checked.
+The program returns `EXIT_SUCCESS` if the goodbye message is written
+successfully.
+
+### Build and Run
+
+```bash
+gcc -Wall -Wextra -Werror -std=c11 q3_enseash.c -o enseash
+./enseash
+```
+
+### Validation
+
+The program compiled successfully with warnings treated as errors.
+
+The following interactive tests were performed:
+
+| Test | Observed result |
+| --- | --- |
+| Enter `exit` | Displays `Bye bye...` and returns to the parent shell |
+| Press Ctrl+D on an empty line | Displays `Bye bye...` and returns to the parent shell |
+
+Example:
+
+```text
+enseash % exit
+Bye bye...
+```
+
+### Scope
+
+This version retains the simple command execution and input-reading
+behavior of Question 2. It does not add argument parsing, execution
+status reporting, or execution time measurements.
