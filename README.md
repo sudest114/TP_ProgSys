@@ -137,28 +137,6 @@ If a conflict occurs, it must be resolved before continuing synchronization.
 
 Source files and documentation are versioned. The local executable `/enseash` is excluded through `.gitignore` and rebuilt from the selected source file.
 
-## Build and Run
-
-Open a Linux terminal in the repository directory.
-
-Compile only the source file corresponding to the question being tested. Each question file is a standalone program with its own `main` function, so the question files must not be compiled together into a single executable.
-
-In the following command, replace `SOURCE_FILE.c` with the actual filename:
-
-```bash
-gcc -Wall -Wextra -Werror -std=c11 SOURCE_FILE.c -o enseash
-```
-
-The compilation options enable warnings, treat warnings as errors, and select the C11 standard.
-
-Run the executable:
-
-```bash
-./enseash
-```
-
-Recompile after changing the source file. Each compilation replaces the local `enseash` executable with the selected version.
-
 ## Question 1 — Welcome Message and Prompt
 
 ### Objective
@@ -187,7 +165,7 @@ Messages are stored in named constants. Their lengths are calculated using `size
 The initial implementation was compiled successfully using:
 
 ```bash
-gcc -Wall -Wextra -Werror -std=c11 enseash.c -o enseash
+gcc -Wall -Wextra -Werror -std=c11 q1_enseash.c -o enseash
 ```
 
 The welcome message and prompt were checked in the terminal:
