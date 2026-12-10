@@ -1,17 +1,205 @@
 # TP_ProgSys
 
-## Environnement de développement et configuration mise en place ordinateur SACHAU:
+ENSEA system programming lab: development of a minimal Unix shell named `enseash`.
 
-### 1. Environnement système et réseau (VM Linux)
-* **Système cible :** Machine virtuelle Linux (`StudentLab` sous VirtualBox) fournissant l'environnement POSIX nécessaire à la compilation (`gcc -Wall -Wextra`) et à l'utilisation des appels système Unix (`fork`, `execvp`, `wait4`, `clock_gettime`, etc.).
-* **Accès SSH local :** Activation du service OpenSSH dans la VM (`systemctl enable --now ssh`) et configuration d'une règle de redirection de ports (*Port Forwarding*) dans VirtualBox en mode NAT :
-  * **Protocole :** `TCP`
-  * **Hôte (Windows) :** `127.0.0.1`, port `2222`
-  * **Invité (VM Linux) :** port `22`
+## Project Organization
 
-### 2. Éditeur de code (VS Code)
-* **Édition distante :** Utilisation de **Visual Studio Code** sous Windows avec l'extension **SSH FS**, permettant de monter directement le répertoire `/home/ensea` de la VM dans l'explorateur de fichiers et de synchroniser chaque sauvegarde.
-* **Compilation et exécution :** Utilisation du terminal intégré de VS Code connecté en SSH à la VM (`ssh -p 2222 ensea@127.0.0.1`) pour compiler et tester le micro-shell `enseash`.
+The lab is completed in pairs using a shared public GitHub repository:
 
-### 3. Gestion de version et collaboration (Git & GitHub)
-* **Authentification SSH :** Génération d'une paire de clés Ed25519 dans la VM (`ssh-keygen -t ed25519`), ajout à l'agent SSH (`ssh-agent`) et enregistrement de la clé publique sur GitHub pour cloner et synchroniser le dépôt via SSH (`git@github.com:sudest114/TP_ProgSys.git`).
+https://github.com/sudest114/TP_ProgSys
+
+Each question has a separate C source file that preserves the implementation at that stage.
+
+Before starting a new question, the source file from the previous question is copied and renamed. The new file is then extended with the requested functionality, while the previous version is preserved.
+
+Each version includes the features from previous questions and the functionality introduced by the current question. Features from later questions are added to subsequent files.
+
+Changes are recorded in Git commits and shared through the common repository.
+
+## Development Environment — SACHAU's Computer
+
+### 1. Linux Virtual Machine and Network Configuration
+
+- **Target system:** A Linux virtual machine (`StudentLab` running in VirtualBox), providing the environment required to compile C programs and use Unix system calls.
+- **SSH access:** The OpenSSH service is enabled inside the virtual machine:
+
+  ```bash
+  sudo systemctl enable --now ssh
+  ```
+
+- **Port forwarding:** VirtualBox uses NAT networking with the following forwarding rule:
+
+  | Setting | Value |
+  | --- | --- |
+  | Protocol | TCP |
+  | Host address | `127.0.0.1` |
+  | Host port | `2222` |
+  | Guest port | `22` |
+
+### 2. Code Editor — Visual Studio Code
+
+- **Remote editing:** Visual Studio Code runs on Windows with the **SSH FS** extension. This provides access to the virtual machine's `/home/ensea` directory and saves changes to the remote files.
+- **Compilation and execution:** Commands are run in the VS Code integrated terminal, connected to the virtual machine through SSH:
+
+  ```bash
+  ssh -p 2222 ensea@127.0.0.1
+  ```
+
+### 3. Git and GitHub Configuration
+
+An Ed25519 SSH key pair was generated inside the virtual machine using `ssh-keygen`. The private key was loaded into `ssh-agent`, and the public key was added to GitHub.
+
+The shared repository is accessed through SSH:
+
+```text
+git@github.com:sudest114/TP_ProgSys.git
+```
+
+## Development Environment — LAHRECH's Computer
+
+### 1. Linux Environment — Ubuntu on WSL
+
+- **Host system:** Windows 11 Pro.
+- **Linux environment:** Ubuntu installed through Windows Subsystem for Linux (WSL), providing the environment used to compile and run `enseash`.
+
+  Installation was performed from an administrator PowerShell terminal:
+
+  ```powershell
+  wsl --install -d Ubuntu
+  ```
+
+- **Linux user:** A local account named `pc` was created during Ubuntu setup.
+- **Development tools:** GCC, Make, Git, the OpenSSH client, and development manual pages were installed inside Ubuntu:
+
+  ```bash
+  sudo apt update
+  sudo apt install build-essential git openssh-client manpages-dev
+  ```
+
+  The installed tools were checked using:
+
+  ```bash
+  gcc --version
+  make --version
+  git --version
+  ```
+
+### 2. Code Editor — Visual Studio Code
+
+- **WSL integration:** Visual Studio Code runs on Windows with Microsoft's **WSL** extension. The project is opened in a window connected to Ubuntu.
+- **Project location:** The repository is stored in the Linux filesystem:
+
+  ```text
+  /home/pc/projects/TP_ProgSys
+  ```
+
+- **Opening the project:** The following commands are run from Ubuntu:
+
+  ```bash
+  cd ~/projects/TP_ProgSys
+  code .
+  ```
+
+- **Compilation and execution:** The VS Code integrated terminal runs Bash inside Ubuntu. Compilation, program execution, and Git commands are performed in this terminal.
+
+### 3. Git and GitHub Configuration
+
+- **Git identity:** The author name and email address were configured inside Ubuntu to identify contributions.
+- **SSH authentication:** An Ed25519 SSH key pair was generated inside Ubuntu. The private key was loaded into `ssh-agent`, and the public key was added to the `LahrechIyad` GitHub account.
+- **Connection test:** Authentication was verified using:
+
+  ```bash
+  ssh -T git@github.com
+  ```
+
+- **Shared repository:** After accepting the collaboration invitation, the repository was cloned through SSH:
+
+  ```bash
+  mkdir -p ~/projects
+  cd ~/projects
+  git clone git@github.com:sudest114/TP_ProgSys.git
+  ```
+
+## Collaboration Workflow
+
+Before editing, team members retrieve the latest shared changes and coordinate which files they will modify.
+
+After implementing and testing a change:
+
+1. Save the modified files.
+2. Review the changes with `git diff`.
+3. Stage the relevant files with `git add`.
+4. Record the changes with `git commit`.
+5. Integrate any new remote commits before pushing.
+6. Share the local commits with `git push`.
+
+If a conflict occurs, it must be resolved before continuing synchronization.
+
+Source files and documentation are versioned. The local executable `/enseash` is excluded through `.gitignore` and rebuilt from the selected source file.
+
+## Build and Run
+
+Open a Linux terminal in the repository directory.
+
+Compile only the source file corresponding to the question being tested. Each question file is a standalone program with its own `main` function, so the question files must not be compiled together into a single executable.
+
+In the following command, replace `SOURCE_FILE.c` with the actual filename:
+
+```bash
+gcc -Wall -Wextra -Werror -std=c11 SOURCE_FILE.c -o enseash
+```
+
+The compilation options enable warnings, treat warnings as errors, and select the C11 standard.
+
+Run the executable:
+
+```bash
+./enseash
+```
+
+Recompile after changing the source file. Each compilation replaces the local `enseash` executable with the selected version.
+
+## Question 1 — Welcome Message and Prompt
+
+### Objective
+
+Display a welcome message followed by the `enseash % ` prompt.
+
+### Implementation
+
+Output uses the `write` system call.
+
+The reusable `write_all` function handles partial writes and retries calls interrupted by a signal. Other write errors are reported with `perror`, and the program exits with `EXIT_FAILURE`.
+
+The code is divided into separate functions:
+
+| Function | Role |
+| --- | --- |
+| `write_all` | Write the entire buffer, handling partial writes and interruptions |
+| `display_welcome` | Display the welcome message |
+| `display_prompt` | Display the shell prompt |
+| `main` | Call the display functions and check their return values |
+
+Messages are stored in named constants. Their lengths are calculated using `sizeof(...) - 1` to exclude the terminating null character.
+
+### Validation
+
+The initial implementation was compiled successfully using:
+
+```bash
+gcc -Wall -Wextra -Werror -std=c11 enseash.c -o enseash
+```
+
+The welcome message and prompt were checked in the terminal:
+
+```text
+Welcome to ENSEA Shell.
+To exit, type 'exit'.
+enseash %
+```
+
+### Scope of This Version
+
+The Question 1 version terminates immediately after displaying the prompt. The parent shell's prompt may therefore appear directly after `enseash % ` on the same line.
+
+This version does not read or execute commands. Command input and execution belong to Question 2. Handling the `exit` command and end-of-file input belongs to Question 3.
