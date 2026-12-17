@@ -397,3 +397,64 @@ corresponding to SIGKILL.
 
 This version retains the input-reading behavior of Question 2.
 Very long input lines and non-interactive input require further handling.
+
+## Question 5 — Command Execution Time Measurement
+
+### Objective
+
+Measure the execution time of each external command in milliseconds and display it alongside the exit code or termination signal in the prompt (`enseash [exit:0|8ms] % ` or `enseash [sign:9|2004ms] % `).
+
+### Implementation
+
+Timing is handled entirely in the parent process using `clock_gettime()` with `CLOCK_MONOTONIC`, which increases steadily and is unaffected by system clock adjustments (such as NTP updates). The feature-test macro `#define _POSIX_C_SOURCE 200809L` is defined before including `<time.h>` so that `clock_gettime`, `CLOCK_MONOTONIC`, and `struct timespec` remain exposed under strict `-std=c11` compilation.
+
+* **Start and end timestamps:** `execute_command()` records `start_time` immediately before `fork()` and `end_time` immediately after `wait()` returns, checking both return values with `perror()`. Measuring in the parent is necessary because `execlp()` replaces the child's code image.
+* **Elapsed time calculation:** `compute_elapsed_ms()` computes the difference between `end` and `start`. When `end->tv_nsec < start->tv_nsec`, it borrows `1` second and adds `NS_PER_SECOND` (`1000000000LL`) nanoseconds before converting to milliseconds, preventing rounding errors across second boundaries.
+* **Dynamic prompt formatting:** `display_prompt()` formats `enseash [exit:%d|%lldms] % ` or `enseash [sign:%d|%lldms] % ` into a fixed local buffer (`PROMPT_BUFFER_SIZE`) using `snprintf()`, verifies there is no formatting error or truncation (`EOVERFLOW`), and writes the result to `STDOUT_FILENO` via `write_all()`.
+* **Child error exit and empty lines:** On `execlp()` failure, the child calls `_exit(EXIT_FAILURE)` instead of `exit()` so inherited buffers are not flushed twice. Empty lines (`Enter`) leave `has_status`, `last_status`, and `last_elapsed_ms` unchanged, preserving the previous command's prompt.
+
+The code is divided into separate functions:
+
+| Function | Role |
+| --- | --- |
+| `write_all` | Write the entire buffer, handling partial writes and interruptions |
+| `display_welcome` | Display the welcome message |
+| `display_goodbye` | Display the `Bye bye...` exit message |
+| `display_prompt` | Format and display the prompt with status/signal and elapsed time in `ms` |
+| `read_command` | Read a line from standard input, handle `EOF` and `EINTR`, and strip `\n` |
+| `is_exit_command` | Check whether the entered command matches `"exit"` using `strncmp` |
+| `compute_elapsed_ms` | Compute the duration in milliseconds between two `timespec` timestamps |
+| `execute_command` | Record start/end times around `fork`/`execlp`/`wait` and return status and duration |
+| `main` | Run the REPL loop while tracking `has_status`, `last_status`, and `last_elapsed_ms` |
+
+Time conversion factors, buffer sizes, and fixed strings are stored in named constants (`BUFFER_SIZE`, `PROMPT_BUFFER_SIZE`, `MS_PER_SECOND`, `NS_PER_MS`, `NS_PER_SECOND`, `WELCOME_MESSAGE`, `PROMPT`, `EXIT_COMMAND`, and `GOODBYE_MESSAGE`).
+
+### Validation
+
+The Question 5 implementation was compiled without warnings using:
+
+```bash
+gcc -Wall -Wextra -Werror -std=c11 q5_enseash.c -o enseash
+```
+
+Fast commands (`ls`, `date`), an empty input (`Enter`), a nonexistent command (`abc`), and a longer-running command (`cat`, ended cleanly via `<Ctrl>+D`) were verified in the terminal:
+
+```text
+Welcome to ENSEA Shell.
+To exit, type 'exit'.
+enseash % ls
+enseash  q1_enseash.c  q2_enseash.c  q3_enseash.c  q4_enseash.c  q5_enseash.c  README.md
+enseash [exit:0|8ms] % date
+jeudi 17 décembre 2026, 08:36:15 (UTC+0100)
+enseash [exit:0|6ms] % 
+enseash [exit:0|6ms] % abc
+abc: No such file or directory
+enseash [exit:1|2ms] % cat
+enseash [exit:0|7646ms] % 
+```
+
+The prompt remains `enseash % ` before the first command, preserves `[exit:0|6ms]` on an empty line, reports `[exit:1|2ms]` when `execlp()` fails, and accurately converts multi-second execution (`7646ms` across second boundaries) to milliseconds.
+
+### Scope of This Version
+
+This version measures total execution time in milliseconds for single-word commands and supports both normal exit status and signal termination formatting in the prompt.
