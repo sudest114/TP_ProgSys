@@ -561,3 +561,67 @@ Commands with arguments (`ls -l`, `echo hello world`,
 `false` produced an exit code of 1.
 An empty input line preserved the previous status and duration.
 The `exit` command displayed `Bye bye...` and returned to Bash.
+## Question 7 — Input and Output Redirections
+
+### Objective
+
+Support standard input redirection with `<` and standard output
+redirection with `>`, while preserving arguments, termination status,
+and execution time.
+
+### Implementation
+
+The implementation extends Question 6 in `q7_enseash.c`.
+
+The parser separates ordinary arguments from redirection operators
+and filenames. Only the executable name and its arguments are passed
+to `execvp`. Operators are recognized with or without surrounding spaces.
+
+Redirections are applied in the child process before execution:
+
+- Input files are opened with `O_RDONLY`.
+- Output files are opened with `O_WRONLY | O_CREAT | O_TRUNC`.
+- `dup2` connects the opened file to `STDIN_FILENO` or `STDOUT_FILENO`.
+- The additional file descriptor is closed after duplication.
+
+The parent retains its terminal descriptors, so prompts remain visible.
+Standard error is not redirected.
+
+Opening, duplication, and closing errors are checked. A redirection
+failure prevents execution and terminates the child with `EXIT_FAILURE`.
+
+The parser rejects missing filenames, repeated redirections for the
+same stream, and redirections without a command.
+
+Input is read one line at a time. Oversized lines are discarded and
+rejected rather than executed as separate fragments.
+
+### Build and Run
+
+```bash
+gcc -Wall -Wextra -Werror -std=c11 q7_enseash.c -o enseash
+./enseash
+```
+
+### Observed Validation Results
+
+| Test | Observed result |
+| --- | --- |
+| `ls > filelist.txt` | Directory listing written to the file |
+| `cat filelist.txt` | File contents displayed |
+| `wc -l < filelist.txt` | Displayed 10 for the listing generated during the test |
+| `echo hello world > message.txt` | Message written to the file |
+| `cat < message.txt` | Displayed `hello world` |
+| `wc -l < message.txt > count.txt` | Result written to `count.txt` |
+| `cat count.txt` | Displayed `1` |
+| `echo test>message.txt` | Redirection without spaces accepted |
+| `cat message.txt` | Displayed `test`, confirming truncation |
+| Input from a nonexistent file | Error reported and `exit:1` displayed |
+| `ls >` | Syntax error reported; shell remained running |
+| `exit` | Goodbye message displayed and shell terminated |
+
+### Scope
+
+This version accepts one input and one output redirection per command.
+Quotes, append redirection, pipes, and background execution are not
+interpreted. No custom SIGINT handling is installed.
