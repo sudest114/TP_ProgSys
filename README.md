@@ -458,3 +458,106 @@ The prompt remains `enseash % ` before the first command, preserves `[exit:0|6ms
 ### Scope of This Version
 
 This version measures total execution time in milliseconds for single-word commands and supports both normal exit status and signal termination formatting in the prompt.
+
+## Question 6 — Commands with Arguments
+
+### Objective
+
+Execute commands with arguments, such as `ls -l`, `hostname -i`,
+and `sleep 1`, while preserving the previous command's termination
+status and execution time in the prompt.
+
+### Implementation
+
+The implementation extends Question 5 in `q6_enseash.c`.
+
+Following course slides 57–58, command arguments are represented
+by an array of pointers terminated by `NULL`.
+
+The `parse_arguments` function splits the input into words separated
+by spaces or tabs. It ignores repeated, leading, and trailing
+separators.
+
+The input buffer is modified in place: separators are replaced with
+null characters, and pointers to the words are stored in the argument
+array. No dynamic memory allocation is required.
+
+For example, `ls -l q6_enseash.c` produces:
+
+| Array element | Value |
+| --- | --- |
+| `arguments[0]` | `"ls"` |
+| `arguments[1]` | `"-l"` |
+| `arguments[2]` | `"q6_enseash.c"` |
+| `arguments[3]` | `NULL` |
+
+The child executes:
+
+```c
+execvp(arguments[0], arguments);
+```
+
+The `v` indicates that arguments are supplied as a vector.
+The `p` indicates that the executable is searched through `PATH`.
+
+The parent uses `waitpid` to wait for the specific child. Its
+termination status and elapsed time, measured with `CLOCK_MONOTONIC`,
+are displayed in the next prompt.
+
+The argument array accepts up to 64 words, including the program
+name. An additional slot is reserved for the terminating null
+pointer. Excess arguments are rejected before execution.
+
+Empty input and input containing only separators are ignored.
+The built-in `exit` command is handled by the parent and accepts
+no arguments.
+
+### Build and Run
+
+```bash
+gcc -Wall -Wextra -Werror -std=c11 q6_enseash.c -o enseash
+./enseash
+```
+
+### Test Procedure and Expected Results
+
+Run each command interactively, one at a time.
+
+| Test | Expected result |
+| --- | --- |
+| `ls -l` | Display a detailed directory listing |
+| `echo hello world` | Display `hello world` |
+| `wc -l q6_enseash.c` | Display the source file's line count |
+| `hostname -i` | Display the address information returned by hostname |
+| `sleep 1` | Wait approximately one second and display a duration near 1000 ms |
+| `false` | Display `exit:1` in the next prompt |
+| Repeated spaces between arguments | Execute the command successfully |
+| Empty or whitespace-only input | Preserve the previous status and time |
+| A nonexistent command with arguments | Report an error and return to the prompt |
+| `exit` | Display `Bye bye...` and terminate |
+| Ctrl+D on an empty line | Display `Bye bye...` and terminate |
+
+### Scope and Limitations
+
+This version supports arguments separated by spaces and tabs.
+Quotes, escaping, wildcard expansion, and variable expansion are
+not interpreted.
+
+Redirections, pipes, and background execution belong to later
+questions.
+
+The input-reading function is inherited from Question 5.
+Very long lines and non-interactive input containing multiple
+commands require further handling.
+
+### Observed Validation Results
+
+Compilation succeeded with `-Wall -Wextra -Werror -std=c11`.
+
+Commands with arguments (`ls -l`, `echo hello world`,
+`wc -l q6_enseash.c`, and `hostname -i`) executed successfully.
+
+`sleep 1` produced a measured duration of 1003 ms.
+`false` produced an exit code of 1.
+An empty input line preserved the previous status and duration.
+The `exit` command displayed `Bye bye...` and returned to Bash.
